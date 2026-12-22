@@ -28,7 +28,7 @@ h1{font-size:30px;line-height:1.2;margin:8px 0 6px;font-weight:700;letter-spacin
 .tri{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;display:inline-block}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:820px){.row2{grid-template-columns:1fr}}
-#cmpEq{height:320px} #cmpMon{height:260px} .cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:8px} @media (max-width:820px){.cmpgrid{grid-template-columns:1fr}} h3.mini{font-size:13px;font-weight:600;margin:6px 0 4px;color:var(--ink2)} table.cmptab td,table.cmptab th{padding:6px 8px} table.cmptab td:nth-child(n+2),table.cmptab th:nth-child(n+2){text-align:right} table.cmptab td.w{font-weight:700;color:var(--s-c6)} #eq{height:420px} #bars{height:200px} #mon,#rsn{height:280px}
+#cmpEq{height:320px} #cmpMon{height:260px} .cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:8px} @media (max-width:820px){.cmpgrid{grid-template-columns:1fr}} .cmpgrid>div{min-width:0} table.cmptab td,table.cmptab th{white-space:normal} @media (max-width:520px){table.cmptab{font-size:11.5px} table.cmptab td,table.cmptab th{padding:6px 4px}} h3.mini{font-size:13px;font-weight:600;margin:6px 0 4px;color:var(--ink2)} table.cmptab td,table.cmptab th{padding:6px 8px} table.cmptab td:nth-child(n+2),table.cmptab th:nth-child(n+2){text-align:right} table.cmptab td.w{font-weight:700;color:var(--s-c6)} #eq{height:420px} #bars{height:200px} #mon,#rsn{height:280px}
 .tablewrap{max-height:420px;overflow:auto;border-top:1px solid var(--border);margin-top:8px}
 table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
 th{position:sticky;top:0;background:var(--surface);text-align:right;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
@@ -387,12 +387,12 @@ function renderSweeps(c,tip,font){
     series.push({name:'Original',type:'custom',z:10,silent:true,data:cats.map((per,i)=>[i,WR.orig[per][m]]),
       renderItem:(params,api)=>{const pt=api.coord([api.value(0),api.value(1)]);const w=api.size([1,0])[0]*0.84;
         return {type:'line',shape:{x1:pt[0]-w/2,y1:pt[1],x2:pt[0]+w/2,y2:pt[1]},style:{stroke:ink,lineWidth:1.5,lineDash:[5,4]}}}});
-    const ch=echarts.init(el);
-    ch.setOption({animationDuration:500,textStyle:font,grid:{left:52,right:10,top:14,bottom:46},
+    const ch=echarts.init(el), nar=el.clientWidth<560;
+    ch.setOption({animationDuration:500,textStyle:font,grid:{left:nar?40:52,right:nar?4:10,top:14,bottom:nar?36:46},
       tooltip:{...tip,trigger:'axis',axisPointer:{type:'shadow',shadowStyle:{color:grid+'55'}},formatter:ps=>{const per=cats[ps[0].dataIndex];const o=WR.orig[per][m];
         const vals=xs.map((x,i)=>({x,i,v:rows.find(r=>r.period===per&&r.x===x)[m]}));const best=m==='drawdown'?Math.min(...vals.map(a=>a.v)):Math.max(...vals.map(a=>a.v));
         return `<b>P${per} ${PREG[per]}</b><br><span style="color:${ink2}">${WR.periods[per].start} to ${WR.periods[per].end}</span><div style="height:4px"></div>`+vals.map(a=>`<span style="display:inline-block;width:9px;height:9px;background:${cols[a.i]};margin-right:6px"></span>${PLAB[p](a.x)}<b style="float:right;margin-left:18px;${a.v===best?'color:'+c('--good'):''}">${mfmt(m,a.v)}</b>`).join('<br>')+`<br><span style="color:${ink2}">Original</span><span style="float:right">${mfmt(m,o)}</span>`}},
-      xAxis:{type:'category',data:cats.map(i=>`{a|P${i} ${PREG[i]}}\n{b|${WR.periods[i].start.replace(/ \d+,/,'')} to ${WR.periods[i].end.replace(/ \d+,/,'')}}`),axisLine:{lineStyle:{color:axis}},axisTick:{show:false},axisLabel:{...font,lineHeight:15,rich:{a:{color:ink,fontSize:11.5,fontWeight:600,fontFamily:font.fontFamily},b:{color:muted,fontSize:10.5,fontFamily:font.fontFamily}}}},
+      xAxis:{type:'category',data:cats.map(i=>nar?`{a|P${i}}\n{b|${PREG[i]}}`:`{a|P${i} ${PREG[i]}}\n{b|${WR.periods[i].start.replace(/ \d+,/,'')} to ${WR.periods[i].end.replace(/ \d+,/,'')}}`),axisLine:{lineStyle:{color:axis}},axisTick:{show:false},axisLabel:{...font,interval:0,lineHeight:nar?13:15,rich:{a:{color:ink,fontSize:11.5,fontWeight:600,fontFamily:font.fontFamily},b:{color:muted,fontSize:10.5,fontFamily:font.fontFamily}}}},
       yAxis:{type:'value',inverse:false,axisLabel:{color:muted,fontSize:10.5,...font,formatter:v=>m==='sharpe'?v:v+'%'},splitLine:{lineStyle:{color:grid,opacity:.55}},splitNumber:4},
       series});
     out.push(ch);
@@ -414,7 +414,7 @@ function renderHeat(c,tip,font){
   ch.setOption({animationDuration:400,textStyle:font,grid:{left:narrow?78:196,right:8,top:58,bottom:8},
     tooltip:{...tip,formatter:p=>{if(!p.data.cb)return '';const cb=p.data.cb,per=p.data.per,o=WR.orig[per][m];
       return `<b>${cb.c.toUpperCase()}</b> <span style="color:${muted}">${set(cb)}</span><br>P${per} ${PREG[per]} · ${WR.periods[per].start} to ${WR.periods[per].end}<br>No trailing stop <b style="float:right;margin-left:14px">${mfmt(m,cb.per[per][m])}</b><br>With 0.45% stop <b style="float:right;margin-left:14px">${mfmt(m,cb.per[per][m+'2'])}</b><br><span style="color:${ink2}">Original</span> <span style="float:right;margin-left:14px">${mfmt(m,o)}</span>`}},
-    xAxis:{type:'category',position:'top',data:[1,2,3,4,5].map(i=>`{a|P${i} ${PREG[i]}}\n{d|${WR.periods[i].start.replace(/ \d+,/,'')} to ${WR.periods[i].end.replace(/ \d+,/,'')}}\n{d|Original ${mfmt(m,WR.orig[i][m])}}`),axisLine:{show:false},axisTick:{show:false},axisLabel:{...font,interval:0,lineHeight:14,rich:{a:{color:ink,fontSize:11.5,fontWeight:600,fontFamily:font.fontFamily},d:{color:muted,fontSize:10.5,fontFamily:font.fontFamily}}}},
+    xAxis:{type:'category',position:'top',data:[1,2,3,4,5].map(i=>narrow?`{a|P${i}}\n{d|${PREG[i]}}\n{d|Orig ${mfmt(m,WR.orig[i][m])}}`:`{a|P${i} ${PREG[i]}}\n{d|${WR.periods[i].start.replace(/ \d+,/,'')} to ${WR.periods[i].end.replace(/ \d+,/,'')}}\n{d|Original ${mfmt(m,WR.orig[i][m])}}`),axisLine:{show:false},axisTick:{show:false},axisLabel:{...font,interval:0,lineHeight:14,rich:{a:{color:ink,fontSize:11.5,fontWeight:600,fontFamily:font.fontFamily},d:{color:muted,fontSize:10.5,fontFamily:font.fontFamily}}}},
     yAxis:{type:'category',inverse:true,data:cs,axisLine:{show:false},axisTick:{show:false},
       axisLabel:{...font,align:'left',margin:narrow?74:192,formatter:(v,i)=>{const cb=WR.combos[i];const hl=v==='c6'||v==='c24'||v==='c12';return `{${hl?'h':'n'}|${v.toUpperCase()}}`+(narrow?'':`{s|${set(cb)}}`)+`{b|${beats[v]}/5}`},
         rich:{n:{color:ink2,fontSize:11.5,width:34,fontFamily:font.fontFamily},h:{color:ink,fontSize:11.5,fontWeight:700,width:34,fontFamily:font.fontFamily},s:{color:muted,fontSize:11,width:118,fontFamily:font.fontFamily},b:{color:ink2,fontSize:11,width:28,fontWeight:600,fontFamily:font.fontFamily}}}},
@@ -454,7 +454,7 @@ function render(){
       {type:'line',data:eqLine,step:'end',symbol:'none',lineStyle:{color:line,width:2},z:2,silent:true,
        areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:win+'33'},{offset:1,color:win+'00'}])},
        markLine:{silent:true,symbol:'none',lineStyle:{color:axis,type:'dashed'},label:{color:muted,formatter:'Start $50K',position:'insideEndBottom',...font},data:[{yAxis:50000}]},
-       markArea:{silent:true,itemStyle:{color:loss+'22'},label:{show:true,color:ink2,formatter:`Max drawdown ${usd(s.maxdd)} (${s.maxddp}%)`,position:'insideTop',fontSize:11,...font},data:[[{xAxis:ts(ddA.xt)},{xAxis:ts(ddB.xt)}]]},
+       markArea:{silent:true,itemStyle:{color:loss+'22'},label:{show:true,color:ink2,formatter:document.getElementById('eq').clientWidth<480?`Max DD\n${s.maxddp}%`:`Max drawdown ${usd(s.maxdd)} (${s.maxddp}%)`,position:'insideTop',fontSize:11,...font},data:[[{xAxis:ts(ddA.xt)},{xAxis:ts(ddB.xt)}]]},
        markPoint:{symbol:'circle',symbolSize:8,itemStyle:{color:line},label:{position:'top',align:'right',offset:[4,-4],color:ink,fontWeight:600,formatter:`${usd(s.final)}  +${s.ret.toFixed(1)}%`,...font,distance:10},data:[{coord:eqLine[eqLine.length-1]}]}},
       {type:'scatter',data:pts,z:3,emphasis:{scale:1.6}}
     ]});
@@ -473,11 +473,12 @@ function render(){
     series:[{type:'bar',barWidth:'52%',data:D.months.map(m=>({value:m.pnl,itemStyle:{color:m.pnl>0?win:loss,borderRadius:m.pnl>0?[1,1,0,0]:[0,0,1,1]}})),
       label:{show:true,position:'top',color:ink2,fontSize:11,...font,formatter:p=>{const r=D.months[p.dataIndex].ret;return r===0?'0.0%':(r>0?'+':'−')+Math.abs(r)+'%'}},
       labelLayout:p=>D.months[p.dataIndex]&&D.months[p.dataIndex].pnl<0?{y:p.rect.y+p.rect.height+12}:{}}]});
-  const rsn=echarts.init(document.getElementById('rsn'));
+  const rsnEl=document.getElementById('rsn'),rN=rsnEl.clientWidth<480;
+  const rsn=echarts.init(rsnEl);
   const order=['Take profit','Trailing stop','Noon exit']; const R=order.map(o=>D.reasons.find(r=>r.r===o));
-  rsn.setOption({animationDuration:800,textStyle:font,grid:{left:150,right:24,top:16,bottom:28},
+  rsn.setOption({animationDuration:800,textStyle:font,grid:{left:rN?128:150,right:rN?22:24,top:16,bottom:28},
     tooltip:{...tip,trigger:'item',formatter:p=>{const r=R[p.dataIndex];return `<b>${r.r}</b><br>${r.n} trades · ${sgn(r.pnl)}<br><span style="color:${ink2}">${r.win}% winners</span>`}},
-    xAxis:{type:'value',min:-100000,max:100000,interval:25000,axisLabel:{color:muted,formatter:v=>(v<0?'−':'')+'$'+Math.abs(v/1000)+'K',...font,fontSize:11},splitLine:{lineStyle:{color:grid}}},
+    xAxis:{type:'value',min:-100000,max:100000,interval:rN?50000:25000,axisLabel:{color:muted,formatter:v=>(v<0?'−':'')+'$'+Math.abs(v/1000)+'K',...font,fontSize:11},splitLine:{lineStyle:{color:grid}}},
     yAxis:{type:'category',data:order,inverse:true,axisLine:{lineStyle:{color:axis}},axisTick:{show:false},axisLabel:{color:ink2,...font,align:'right',lineHeight:16,formatter:(v,i)=>`{a|${v}}\n{b|${R[i].n} trades · ${sgn(R[i].pnl)}}`,rich:{a:{color:ink,fontSize:12,fontWeight:600,fontFamily:font.fontFamily,align:'right'},b:{color:ink2,fontSize:11,fontFamily:font.fontFamily,align:'right'}}}},
     series:[{type:'bar',barWidth:22,data:R.map(r=>({value:r.pnl,itemStyle:{color:r.pnl>0?win:loss,borderRadius:r.pnl>0?[0,1,1,0]:[1,0,0,1]}})),
       }]});
@@ -485,10 +486,11 @@ function render(){
   const dayKey=t=>t.slice(0,10), fmtD=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
   const cDays=D.trades.map(t=>({d:dayKey(t.xt),eq:t.eq,p:t.pnl})), oDays=D.orig.eq.map(e=>({d:dayKey(e[0]),eq:e[1],p:e[2]}));
   const x0=new Date(new Date(cDays[0].d+'T12:00').getTime()-86400000).toISOString().slice(0,10);
-  const cmpEq=echarts.init(document.getElementById('cmpEq'));
+  const cmpEl=document.getElementById('cmpEq'),cN=cmpEl.clientWidth<480;
+  const cmpEq=echarts.init(cmpEl);
   const eqSer=(arr,col,name,z)=>({name,type:'line',step:'end',symbol:'none',z,data:[[x0,50000],...arr.map(a=>[a.d,a.eq])],lineStyle:{color:col,width:2},itemStyle:{color:col},emphasis:{disabled:true},
-    endLabel:{show:true,color:ink,fontWeight:600,fontSize:11,...font,formatter:p=>`${name} ${usd(p.value[1])}`}});
-  cmpEq.setOption({animationDuration:900,textStyle:font,grid:{left:64,right:120,top:16,bottom:28},
+    endLabel:{show:true,color:ink,fontWeight:600,fontSize:11,...font,formatter:p=>cN?`${name}\n${usd(p.value[1])}`:`${name} ${usd(p.value[1])}`}});
+  cmpEq.setOption({animationDuration:900,textStyle:font,grid:{left:cN?44:64,right:cN?92:120,top:16,bottom:28},
     tooltip:{...tip,trigger:'axis',axisPointer:{type:'line',lineStyle:{color:axis}},formatter:ps=>{const k=typeof ps[0].value[0]==='string'?ps[0].value[0]:new Date(ps[0].value[0]).toISOString().slice(0,10);
       const c=cDays.find(a=>a.d===k),o=oDays.find(a=>a.d===k);if(!c)return `<b>${fmtD(k)}</b><br>Start $50,000`;
       const row=(n,col,a)=>`<div style="display:flex;gap:10px;justify-content:space-between"><span><i style="display:inline-block;width:9px;height:9px;background:${col};margin-right:6px"></i>${n}</span><span><b>${usd(a.eq)}</b> <span style="color:${ink2}">${sgn(a.p)}</span></span></div>`;
