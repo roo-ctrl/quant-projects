@@ -10,7 +10,7 @@ You can read them on [the project website](https://roo-ctrl.github.io/quant-proj
 
 Written before I found Claude, so every typo is handmade.
 
-## Client work
+## Work
 
 - [Optimizing an Opening Range Breakout on YM Futures](https://roo-ctrl.github.io/quant-projects/ym-orb-optimization.html) (2025). After I graduated from CFRM, a boutique algorithmic trading company reached out and asked me to optimize a simple opening range breakout strategy on YM, the mini Dow futures contract. I spent January and February of 2025 on it and had a great time. This was my first taste of what a real algorithmic trading strategy looks like, and my first time ever working with futures. They handed it to me as a blank canvas and gave me a lot of freedom in how I went about it. Before I could optimize anything, I had to get my backtests to line up with trades that had actually happened, entry for entry and exit for exit, because on YM every point is worth $5 a contract and small mismatches add up fast. Only once the backtests matched reality could I trust an optimization process built on top of them. I handed it in on March 1 and wrote up my process a little later down the line. The page shows six months of out of sample results, March through September 2025, with the optimized version next to the original on the exact same trades. Any later than that, I would at least want to reoptimize it. Lining up backtests with real fills turned out to be one of the most interesting puzzles I have worked on, and I had an absolute blast.
 
