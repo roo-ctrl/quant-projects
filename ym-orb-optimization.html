@@ -146,7 +146,7 @@ p.note2{font-size:12.5px;color:var(--muted);line-height:1.5;margin:4px 0 10px;ma
   <div class="legend oosleg"><span><i class="sw" style="background:var(--s-c6)"></i>C6<b data-fin="c6"></b></span><span><i class="sw" style="background:var(--s-orig)"></i>Original<b data-fin="orig"></b></span></div>
   <div id="cmpEq"></div>
   <div class="cmpgrid">
-    <div><h3 class="mini">Monthly return <span style="font-weight:400;color:var(--muted)">· hover for P/L</span></h3><div id="cmpMon"></div></div>
+    <div><h3 class="mini">Monthly return, March to August <span style="font-weight:400;color:var(--muted)">· hover for P/L</span></h3><div id="cmpMon"></div></div>
     <div><h3 class="mini">Side by side</h3><table class="cmptab"><thead><tr><th>Metric</th><th>Original</th><th>C6</th></tr></thead><tbody id="cmpTb"></tbody></table></div>
   </div>
 </div>
@@ -160,7 +160,7 @@ p.note2{font-size:12.5px;color:var(--muted);line-height:1.5;margin:4px 0 10px;ma
 </div>
 
 <div class="row2">
-  <div class="card"><h2>Monthly P/L</h2><p class="note">Labels show the month's return on the balance it started with. September holds one trade (Sep 1).</p><div id="mon"></div></div>
+  <div class="card"><h2>Monthly P/L</h2><p class="note">Labels show the month's return on the balance it started with. The single September trade (Sep 1) is left off this chart but counted in the totals.</p><div id="mon"></div></div>
   <div class="card"><h2>How trades ended</h2><p class="note">Total P/L and trade count by exit reason.</p><div id="rsn"></div></div>
 </div>
 
@@ -443,7 +443,8 @@ function render(){
    <div style="margin-top:4px">${t.pts>0?'+':''}${t.pts} pts · <b>${sgn(t.pnl)}</b> · ${t.r} · held ${t.h} min</div>
    <div style="color:${ink2}">Equity ${usd(t.eq)}</div>`;
   const ddA=D.trades.find(t=>t.xt===s.peak_xt)||D.trades[0], ddB=D.trades.find(t=>t.xt===s.dd_xt);
-  const mn=['Mar','Apr','May','Jun','Jul','Aug','Sep'];
+  const mn=['Mar','Apr','May','Jun','Jul','Aug'];
+  const MM=D.months.filter(m=>m.m<'2025-09'), OM=D.orig.months.filter(m=>m.m<'2025-09');
   const xAxis={type:'time',axisLine:{lineStyle:{color:axis}},axisTick:{show:false},axisLabel:{color:muted,...font,fontSize:11},splitLine:{show:false}};
   const eq=echarts.init(document.getElementById('eq'));
   eq.setOption({animationDuration:900,textStyle:font,grid:{left:64,right:24,top:24,bottom:28},
@@ -467,12 +468,12 @@ function render(){
   echarts.connect([eq,bars]);
   const mon=echarts.init(document.getElementById('mon'));
   mon.setOption({animationDuration:800,textStyle:font,grid:{left:56,right:12,top:28,bottom:28},
-    tooltip:{...tip,trigger:'item',formatter:p=>{const m=D.months[p.dataIndex];return `<b>${mn[p.dataIndex]} 2025</b><br>${sgn(m.pnl)} · ${m.ret>0?'+':m.ret<0?'−':''}${Math.abs(m.ret)}%<br><span style="color:${ink2}">${m.n} trade${m.n>1?'s':''}</span>`}},
+    tooltip:{...tip,trigger:'item',formatter:p=>{const m=MM[p.dataIndex];return `<b>${mn[p.dataIndex]} 2025</b><br>${sgn(m.pnl)} · ${m.ret>0?'+':m.ret<0?'−':''}${Math.abs(m.ret)}%<br><span style="color:${ink2}">${m.n} trade${m.n>1?'s':''}</span>`}},
     xAxis:{type:'category',data:mn,axisLine:{lineStyle:{color:axis}},axisTick:{show:false},axisLabel:{color:muted,...font}},
     yAxis:{type:'value',axisLabel:{color:muted,formatter:v=>(v<0?'−':'')+'$'+Math.abs(v/1000)+'K',...font,fontSize:11},splitLine:{lineStyle:{color:grid}}},
-    series:[{type:'bar',barWidth:'52%',data:D.months.map(m=>({value:m.pnl,itemStyle:{color:m.pnl>0?win:loss,borderRadius:m.pnl>0?[1,1,0,0]:[0,0,1,1]}})),
-      label:{show:true,position:'top',color:ink2,fontSize:11,...font,formatter:p=>{const r=D.months[p.dataIndex].ret;return r===0?'0.0%':(r>0?'+':'−')+Math.abs(r)+'%'}},
-      labelLayout:p=>D.months[p.dataIndex]&&D.months[p.dataIndex].pnl<0?{y:p.rect.y+p.rect.height+12}:{}}]});
+    series:[{type:'bar',barWidth:'52%',data:MM.map(m=>({value:m.pnl,itemStyle:{color:m.pnl>0?win:loss,borderRadius:m.pnl>0?[1,1,0,0]:[0,0,1,1]}})),
+      label:{show:true,position:'top',color:ink2,fontSize:11,...font,formatter:p=>{const r=MM[p.dataIndex].ret;return r===0?'0.0%':(r>0?'+':'−')+Math.abs(r)+'%'}},
+      labelLayout:p=>MM[p.dataIndex]&&MM[p.dataIndex].pnl<0?{y:p.rect.y+p.rect.height+12}:{}}]});
   const rsnEl=document.getElementById('rsn'),rN=rsnEl.clientWidth<480;
   const rsn=echarts.init(rsnEl);
   const order=['Take profit','Trailing stop','Noon exit']; const R=order.map(o=>D.reasons.find(r=>r.r===o));
@@ -503,11 +504,11 @@ function render(){
   const monSer=(M,col,name)=>({name,type:'bar',barWidth:'32%',barGap:'10%',data:M.map(m=>({value:m.ret,itemStyle:{color:col,borderRadius:m.ret>=0?[1,1,0,0]:[0,0,1,1]}})),
 });
   cmpMon.setOption({animationDuration:800,textStyle:font,grid:{left:44,right:8,top:12,bottom:28},
-    tooltip:{...tip,trigger:'axis',axisPointer:{type:'shadow',shadowStyle:{color:grid+'66'}},formatter:ps=>{const i=ps[0].dataIndex,c=D.months[i],o=D.orig.months[i];
+    tooltip:{...tip,trigger:'axis',axisPointer:{type:'shadow',shadowStyle:{color:grid+'66'}},formatter:ps=>{const i=ps[0].dataIndex,c=MM[i],o=OM[i];
       return `<b>${['March','April','May','June','July','August','September'][i]} 2025</b> <span style="color:${ink2}">· ${c.n} trade${c.n>1?'s':''}</span><br><span style="color:${sC6}">■</span> C6 ${mlab(c.ret)} · ${sgn(c.pnl)}<br><span style="color:${sOr}">■</span> Original ${mlab(o.ret)} · ${sgn(o.pnl)}`}},
     xAxis:{type:'category',data:mn,axisLine:{lineStyle:{color:axis}},axisTick:{show:false},axisLabel:{color:muted,...font,fontSize:11}},
     yAxis:{type:'value',axisLabel:{color:muted,formatter:v=>(v<0?'−':'')+Math.abs(v)+'%',...font,fontSize:11},splitLine:{lineStyle:{color:grid}}},
-    series:[monSer(D.orig.months,sOr,'Original'),monSer(D.months,sC6,'C6')]});
+    series:[monSer(OM,sOr,'Original'),monSer(MM,sC6,'C6')]});
   charts=[cmpEq,cmpMon,eq,bars,mon,rsn,...renderOOS(css,tip,font),...renderSweeps(css,tip,font),...renderHeat(css,tip,font)];
 }
 render();
